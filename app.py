@@ -204,7 +204,7 @@ async def security_headers(request:Request, call_next):
         c=request.cookies.get('sf_csrf'); h=request.headers.get('x-csrf-token')
         if not c or not h or not hmac.compare_digest(c,h): return JSONResponse({'detail':'CSRF check failed'},status_code=403)
     response=await call_next(request)
-    response.headers['X-Content-Type-Options']='nosniff'; response.headers['X-Frame-Options']='DENY'; response.headers['Referrer-Policy']='strict-origin-when-cross-origin'
+    response.headers['X-Content-Type-Options']='nosniff'; response.headers['X-Frame-Options']='DENY'; response.headers['Referrer-Policy']='no-referrer' if request.url.path.startswith('/board') else 'strict-origin-when-cross-origin'
     response.headers['Permissions-Policy']='camera=(), microphone=(), geolocation=()'
     return response
 
@@ -964,3 +964,6 @@ def orbit_entry(group:str='',section:str=''):
 
 from upgrade_features import install as install_upgrade_features
 globals().update(install_upgrade_features(globals()))
+
+from teaching_rooms import install as install_teaching_rooms
+globals().update(install_teaching_rooms(globals()))

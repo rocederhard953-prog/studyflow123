@@ -2,19 +2,19 @@
 const offlineDB=new Promise((resolve,reject)=>{const request=indexedDB.open('my-study-private',1);request.onupgradeneeded=()=>request.result.createObjectStore('records');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
 async function offlineRecord(method,key,value){const db=await offlineDB;return new Promise((resolve,reject)=>{const tx=db.transaction('records',method==='get'?'readonly':'readwrite'),store=tx.objectStore('records'),request=method==='get'?store.get(key):method==='delete'?store.delete(key):store.put(value,key);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 let offlineAccount=null;const liveAPI=api;
-async function clearOfflineAccount(owner){try{const db=await offlineDB;await new Promise(resolve=>{const tx=db.transaction('records','readwrite'),cursor=tx.objectStore('records').openCursor();cursor.onsuccess=()=>{const item=cursor.result;if(item){if(String(item.key).startsWith(owner+':')||item.key==='last-account')item.delete();item.continue();}};tx.oncomplete=resolve;tx.onerror=resolve;});}finally{offlineAccount=null;}}
+async function clearOfflineAccount(owner){try{const db=await offlineDB;await new Promise(resolve=>{const tx=db.transaction('records','readwrite'),cursor=tx.objectStore('records').openCursor();cursor.onsuccess=()=>{const item=cursor.result;if(item){if(String(item.key).startsWith(owner+':')||item.key==='last-account')item.delete();item.continue();}};tx.oncomplete=resolve;tx.onerror=resolve;});}finally{try{for(const key of Object.keys(localStorage))if(key.startsWith('my-study-room-draft:'+owner+':'))localStorage.removeItem(key);}catch{}offlineAccount=null;}}
 api=async function(url,options={}){
  const method=(options.method||'GET').toUpperCase();if(!offlineAccount){try{offlineAccount=await offlineRecord('get','last-account');}catch{}}
  const owner=me?.id||offlineAccount,key=owner+':get:'+url;
  if(url==='/logout'){try{const reg=await navigator.serviceWorker?.getRegistration('/'),sub=await reg?.pushManager?.getSubscription();if(sub){await liveAPI('/push/unsubscribe',{method:'POST',body:JSON.stringify({endpoint:sub.endpoint})}).catch(()=>{});await sub.unsubscribe().catch(()=>{});}}catch{}}
  try{const value=await liveAPI(url,options);
   if(url==='/me'&&value?.id){offlineAccount=value.id;await offlineRecord('put','last-account',value.id).catch(()=>{});await offlineRecord('put',value.id+':get:/me',value).catch(()=>{});}
-  if(method==='GET'&&owner&&url!=='/me'&&!url.startsWith('/push/')&&!url.startsWith('/assistant'))await offlineRecord('put',key,value).catch(()=>{});
+  if(method==='GET'&&owner&&url!=='/me'&&!url.startsWith('/push/')&&!url.startsWith('/assistant')&&!url.startsWith('/rooms'))await offlineRecord('put',key,value).catch(()=>{});
   if(method==='PUT'&&owner&&(/^\/whiteboard(?:\?|$)/.test(url)||url==='/lesson-notes')){const saved=JSON.parse(options.body);await offlineRecord('put',key,url.startsWith('/whiteboard')?{...saved,revision:value.revision}:value).catch(()=>{});}
   if(url==='/logout')await clearOfflineAccount(owner).catch(()=>{});
   return value;
  }catch(error){if(url==='/logout')await clearOfflineAccount(owner).catch(()=>{});if(!(error instanceof TypeError)&&navigator.onLine!==false)throw error;
-  if(method==='GET'&&owner){const cached=await offlineRecord('get',key).catch(()=>null);if(cached!==undefined&&cached!==null){document.body.classList.add('offline-mode');return cached;}}
+  if(method==='GET'&&owner&&!url.startsWith('/rooms')){const cached=await offlineRecord('get',key).catch(()=>null);if(cached!==undefined&&cached!==null){document.body.classList.add('offline-mode');return cached;}}
   if(method==='PUT'&&owner&&(/^\/whiteboard(?:\?|$)/.test(url)||url==='/lesson-notes')){
    const previous=await offlineRecord('get',owner+':draft:'+url),base=previous?.base??await offlineRecord('get',key);if(!base)throw Error('Нет локальной копии. Подключись к интернету перед первым сохранением.');
    await offlineRecord('put',owner+':draft:'+url,{url,body:options.body,base});const value=JSON.parse(options.body);await offlineRecord('put',key,value);toast('Черновик сохранён на устройстве. Синхронизируем после подключения.');return url.startsWith('/whiteboard')?{revision:value.revision}:value;
