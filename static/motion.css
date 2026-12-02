@@ -21,3 +21,11 @@ button:disabled{cursor:default;transform:none}
 @media(hover:hover) and (pointer:fine){.theme-card:hover,.habit-template:hover{transform:translateY(-2px)}.primary:hover,.secondary:hover,.ghost:hover,.icon-btn:hover{transform:translateY(-1px)}}
 @media(hover:none){button:hover,.theme-card:hover,.habit-template:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Silver light and restrained depth for the black interface. */
+body:not([data-section=whiteboard]) .topbar{background-image:radial-gradient(ellipse at 70% 0%,#ffffff08,transparent 65%)}
+body:not([data-section=whiteboard]) .card,body:not([data-section=whiteboard]) .stat-card{transition:border-color 220ms ease,box-shadow 220ms ease}
+@media(hover:hover) and (pointer:fine){body:not([data-section=whiteboard]) .card:hover,body:not([data-section=whiteboard]) .stat-card:hover{border-color:#ffffff32;box-shadow:0 12px 35px #0003,inset 0 1px 0 #ffffff09}.hub-section-grid button>svg,.hub-section-grid button>span{transition:translate 230ms cubic-bezier(.16,1,.3,1),filter 230ms ease}.hub-section-grid button:hover>svg,.hub-section-grid button:hover>span{translate:0 -3px;filter:drop-shadow(0 0 8px #ffffff50)}}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=minimal]):not([data-motion=calm]) .modal-wrap:not(.hidden) .modal{animation:motion-dialog 240ms cubic-bezier(.16,1,.3,1)}html:not([data-motion=minimal]) .wb-options[open] .wb-options-panel{animation:motion-dialog 180ms cubic-bezier(.16,1,.3,1)}}
+html[data-motion=minimal] *,html[data-motion=minimal] *:before,html[data-motion=minimal] *:after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.hub-section-grid button:hover>svg,.hub-section-grid button:hover>span{translate:none}}
